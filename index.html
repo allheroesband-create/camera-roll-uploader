@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>写真アップロード（公開カメラロール）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 16px; }
+    h1 { font-size: 1.2rem; margin-bottom: 0.5rem; }
+    .preview {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .preview img {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+    button {
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: none;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Let the Bomb Fly!!</h1>
+  <p>camera photo camera eternaly </p>
+
+  <input type="file" id="fileInput" accept="image/*" multiple />
+  <button id="uploadBtn">upload</button>
+
+  <div id="status"></div>
+  <div class="preview" id="preview"></div>
+
+  <script type="module">
+    // ==== ここを自分のSupabase情報に差し替える ====
+    const SUPABASE_URL = "https://tovffzyfssluxmbzhctb.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvdmZmenlmc3NsdXhtYnpoY3RiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ4NTE0MDAsImV4cCI6MjA4MDQyNzQwMH0.7SOXnMuCvo_d5L3YvpFdBIkmXzMg7QLGT3Tvmi-Ky8Q";
+    const BUCKET = "camera roll";
+    // ==========================================
+
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const statusDiv = document.getElementById("status");
+    const previewDiv = document.getElementById("preview");
+
+    fileInput.addEventListener("change", () => {
+      previewDiv.innerHTML = "";
+      Array.from(fileInput.files).forEach((file) => {
+        const url = URL.createObjectURL(file);
+        const img = document.createElement("img");
+        img.src = url;
+        previewDiv.appendChild(img);
+      });
+    });
+
+    uploadBtn.addEventListener("click", async () => {
+      const files = fileInput.files;
+      if (!files.length) {
+        alert("ファイルを選んで！");
+        return;
+      }
+      statusDiv.textContent = "アップロード中…";
+
+      for (const file of files) {
+        const ext = file.name.split(".").pop();
+        const path = `${Date.now()}_${Math.random()
+          .toString(36)
+          .slice(2)}.${ext}`;
+
+        const { data, error } = await supabase.storage
+          .from(BUCKET)
+          .upload(path, file, {
+            cacheControl: "3600",
+            upsert: false,
+          });
+
+        if (error) {
+          console.error(error);
+          statusDiv.textContent = "エラーが起きた: " + error.message;
+          return;
+        }
+      }
+
+      statusDiv.textContent = "アップロード完了！";
+      fileInput.value = "";
+      previewDiv.innerHTML = "";
+    });
+  </script>
+</body>
+</html>
